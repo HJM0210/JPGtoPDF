@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多图片合成PDF工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .upload-section {
+            border-right: 1px solid #eee;
+            padding-right: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .upload-section {
+                border-right: none;
+                padding-right: 0;
+                border-bottom: 1px solid #eee;
+                padding-bottom: 30px;
+            }
+        }
+        
+        .upload-area {
+            border: 2px dashed #8e2de2;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            transition: all 0.3s;
+            cursor: pointer;
+            background-color: #f9f7ff;
+        }
+        
+        .upload-area:hover {
+            background-color: #f0ebff;
+            border-color: #4a00e0;
+        }
+        
+        .upload-area i {
+            font-size: 48px;
+            color: #8e2de2;
+            margin-bottom: 15px;
+        }
+        
+        .upload-area h3 {
+            margin-bottom: 10px;
+            color: #4a00e0;
+        }
+        
+        .upload-area p {
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(142, 45, 226, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(142, 45, 226, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #11998e, #38ef7d);
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.3);
+        }
+        
+        .btn-danger:hover {
+            box-shadow: 0 6px 20px rgba(255, 65, 108, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .preview-section h2 {
+            margin-bottom: 20px;
+            color: #4a00e0;
+            border-bottom: 2px solid #f0ebff;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .image-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .image-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            background-color: #f9f7ff;
+            transition: all 0.3s;
+        }
+        
+        .image-item:hover {
+            background-color: #f0ebff;
+            transform: translateX(5px);
+        }
+        
+        .image-preview {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-right: 15px;
+            border: 2px solid #e0d6ff;
+        }
+        
+        .image-info {
+            flex: 1;
+        }
+        
+        .image-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #4a00e0;
+        }
+        
+        .image-size {
+            font-size: 0.85rem;
+            color: #888;
+        }
+        
+        .delete-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .delete-btn:hover {
+            background: #ff2e43;
+            transform: scale(1.1);
+        }
+        
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #888;
+        }
+        
+        .empty-state i {
+            font-size: 60px;
+            margin-bottom: 15px;
+            color: #d0c5ff;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: #f9f7ff;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .drag-over {
+            background-color: #e8deff;
+            border-color: #4a00e0;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background: #e0d6ff;
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .options {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f7ff;
+            border-radius: 10px;
+        }
+        
+        .option-group {
+            margin-bottom: 15px;
+        }
+        
+        .option-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a00e0;
+        }
+        
+        .option-group select, .option-group input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e0d6ff;
+            background: white;
+            font-size: 1rem;
+        }
+        
+        .pdf-progress {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f7ff;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .pdf-progress h3 {
+            margin-bottom: 10px;
+            color: #4a00e0;
+        }
+        
+        .pdf-progress-bar {
+            height: 10px;
+            background: #e0e9ff;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .pdf-progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .pdf-progress-text {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .watermark-preview {
+            margin-top: 10px;
+            text-align: center;
+            display: none;
+        }
+        
+        .watermark-preview img {
+            max-width: 100px;
+            max-height: 60px;
+            border-radius: 5px;
+            border: 1px solid #e0d6ff;
+        }
+        
+        .watermark-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .watermark-option {
+            text-align: center;
+            padding: 8px;
+            border: 1px solid #e0d6ff;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .watermark-option:hover {
+            background: #f0ebff;
+        }
+        
+        .watermark-option.selected {
+            background: #4a00e0;
+            color: white;
+            border-color: #4a00e0;
+        }
+        
+        .clear-all-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .clear-all-btn:hover {
+            background: #ff2e43;
+            transform: translateY(-2px);
+        }
+        
+        .watermark-size-control {
+            margin-top: 15px;
+        }
+        
+        .size-slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .size-slider {
+            flex: 1;
+        }
+        
+        .size-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            color: #4a00e0;
+        }
+        
+        .watermark-preview-area {
+            margin-top: 15px;
+            border: 1px solid #e0d6ff;
+            border-radius: 8px;
+            padding: 15px;
+            background: white;
+            position: relative;
+            height: 200px;
+        }
+        
+        .preview-page {
+            width: 100%;
+            height: 100%;
+            border: 1px dashed #8e2de2;
+            border-radius: 5px;
+            position: relative;
+            background: #f9f7ff;
+        }
+        
+        .preview-watermark {
+            position: absolute;
+            transition: all 0.3s;
+            border: 1px solid rgba(74, 0, 224, 0.5);
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>多图片合成PDF工具</h1>
+            <p class="subtitle">上传多张图片，一键合成为PDF文档</p>
+        </header>
+        
+        <div class="content">
+            <div class="upload-section">
+                <div class="upload-area" id="dropArea">
+                    <i>📁</i>
+                    <h3>上传图片文件</h3>
+                    <p>支持 JPG, PNG, GIF 格式</p>
+                    <p>拖放文件到此处或</p>
+                    <button class="btn" id="browseBtn">选择图片</button>
+                    <input type="file" id="fileInput" class="file-input" accept="image/*" multiple>
+                </div>
+                
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress" id="progress"></div>
+                </div>
+                
+                <div class="options">
+                    <div class="option-group">
+                        <label for="pageOrientation">页面方向</label>
+                        <select id="pageOrientation">
+                            <option value="portrait">竖版 A4</option>
+                            <option value="landscape">横版 A4</option>
+                        </select>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label for="watermarkInput">PDF水印（可选）</label>
+                        <input type="file" id="watermarkInput" class="file-input" accept="image/*">
+                        <button class="btn" id="watermarkBtn" style="margin-top: 10px; width: 100%;">选择水印图片</button>
+                        <div class="watermark-preview" id="watermarkPreview">
+                            <img id="watermarkImg" src="" alt="水印预览">
+                            <p>水印预览</p>
+                        </div>
+                        
+                        <div class="watermark-size-control">
+                            <label>水印尺寸调整</label>
+                            <div class="size-slider-container">
+                                <input type="range" min="5" max="30" value="15" class="size-slider" id="watermarkSizeSlider">
+                                <span class="size-value" id="watermarkSizeValue">15%</span>
+                            </div>
+                        </div>
+                        
+                        <label style="margin-top: 15px; display: block;">水印位置</label>
+                        <div class="watermark-options">
+                            <div class="watermark-option" data-position="top-left">左上角</div>
+                            <div class="watermark-option" data-position="top-center">顶部居中</div>
+                            <div class="watermark-option" data-position="top-right">右上角</div>
+                            <div class="watermark-option" data-position="center-left">左侧居中</div>
+                            <div class="watermark-option" data-position="center">正中间</div>
+                            <div class="watermark-option" data-position="center-right">右侧居中</div>
+                            <div class="watermark-option" data-position="bottom-left">左下角</div>
+                            <div class="watermark-option" data-position="bottom-center">底部居中</div>
+                            <div class="watermark-option" data-position="bottom-right">右下角</div>
+                        </div>
+                        
+                        <div class="watermark-preview-area">
+                            <div class="preview-page" id="previewPage">
+                                <!-- 水印预览将在这里动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pdf-progress" id="pdfProgress">
+                    <h3>正在生成PDF...</h3>
+                    <div class="pdf-progress-bar">
+                        <div class="pdf-progress-fill" id="pdfProgressFill"></div>
+                    </div>
+                    <div class="pdf-progress-text" id="pdfProgressText">0%</div>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn" id="generateBtn" disabled>生成PDF</button>
+                    <button class="btn btn-secondary" id="downloadBtn" disabled>下载PDF</button>
+                </div>
+            </div>
+            
+            <div class="preview-section">
+                <h2>已上传图片 (<span id="imageCount">0</span>)
+                    <button class="clear-all-btn" id="clearAllBtn">
+                        <span>🗑️</span> 清空全部
+                    </button>
+                </h2>
+                <div class="image-list" id="imageList">
+                    <div class="empty-state">
+                        <i>🖼️</i>
+                        <p>尚未上传任何图片</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>© 2025 贝尔乐高黄老师-多图片合成PDF工具 | 安全便捷的在线图片转PDF解决方案</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const browseBtn = document.getElementById('browseBtn');
+            const dropArea = document.getElementById('dropArea');
+            const imageList = document.getElementById('imageList');
+            const imageCount = document.getElementById('imageCount');
+            const generateBtn = document.getElementById('generateBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const progressBar = document.getElementById('progressBar');
+            const progress = document.getElementById('progress');
+            const pageOrientation = document.getElementById('pageOrientation');
+            const pdfProgress = document.getElementById('pdfProgress');
+            const pdfProgressFill = document.getElementById('pdfProgressFill');
+            const pdfProgressText = document.getElementById('pdfProgressText');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const watermarkInput = document.getElementById('watermarkInput');
+            const watermarkBtn = document.getElementById('watermarkBtn');
+            const watermarkPreview = document.getElementById('watermarkPreview');
+            const watermarkImg = document.getElementById('watermarkImg');
+            const watermarkOptions = document.querySelectorAll('.watermark-option');
+            const watermarkSizeSlider = document.getElementById('watermarkSizeSlider');
+            const watermarkSizeValue = document.getElementById('watermarkSizeValue');
+            const previewPage = document.getElementById('previewPage');
+            
+            let uploadedImages = [];
+            let pdfBlob = null;
+            let watermarkDataUrl = null;
+            let selectedWatermarkPosition = 'center';
+            let watermarkSize = 15; // 默认大小为15%
+            
+            // 点击浏览按钮触发文件选择
+            browseBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // 文件选择变化
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+            
+            // 拖放功能
+            dropArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropArea.classList.add('drag-over');
+            });
+            
+            dropArea.addEventListener('dragleave', () => {
+                dropArea.classList.remove('drag-over');
+            });
+            
+            dropArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropArea.classList.remove('drag-over');
+                handleFiles(e.dataTransfer.files);
+            });
+            
+            // 清空所有图片
+            clearAllBtn.addEventListener('click', () => {
+                if (uploadedImages.length === 0) return;
+                
+                if (confirm('确定要删除所有已上传的图片吗？此操作不可撤销。')) {
+                    uploadedImages = [];
+                    updateImageList();
+                }
+            });
+            
+            // 水印上传
+            watermarkBtn.addEventListener('click', () => {
+                watermarkInput.click();
+            });
+            
+            watermarkInput.addEventListener('change', (e) => {
+                if (e.target.files.length === 0) return;
+                
+                const file = e.target.files[0];
+                if (!file.type.startsWith('image/')) {
+                    alert('请选择有效的图片文件作为水印！');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    watermarkDataUrl = e.target.result;
+                    watermarkImg.src = watermarkDataUrl;
+                    watermarkPreview.style.display = 'block';
+                    updateWatermarkPreview();
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            // 选择水印位置
+            watermarkOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    watermarkOptions.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                    selectedWatermarkPosition = option.getAttribute('data-position');
+                    updateWatermarkPreview();
+                });
+            });
+            
+            // 调整水印大小
+            watermarkSizeSlider.addEventListener('input', (e) => {
+                watermarkSize = parseInt(e.target.value);
+                watermarkSizeValue.textContent = `${watermarkSize}%`;
+                updateWatermarkPreview();
+            });
+            
+            // 默认选择中间位置
+            document.querySelector('.watermark-option[data-position="center"]').classList.add('selected');
+            
+            // 更新水印预览
+            function updateWatermarkPreview() {
+                if (!watermarkDataUrl) return;
+                
+                // 清空预览区域
+                previewPage.innerHTML = '';
+                
+                // 创建水印预览元素
+                const watermarkPreviewEl = document.createElement('div');
+                watermarkPreviewEl.className = 'preview-watermark';
+                watermarkPreviewEl.style.backgroundImage = `url(${watermarkDataUrl})`;
+                watermarkPreviewEl.style.backgroundSize = 'contain';
+                watermarkPreviewEl.style.backgroundRepeat = 'no-repeat';
+                watermarkPreviewEl.style.backgroundPosition = 'center';
+                
+                // 设置水印尺寸
+                const previewWidth = previewPage.offsetWidth;
+                const previewHeight = previewPage.offsetHeight;
+                const watermarkWidth = (previewWidth * watermarkSize) / 100;
+                const watermarkHeight = watermarkWidth; // 保持正方形比例
+                
+                watermarkPreviewEl.style.width = `${watermarkWidth}px`;
+                watermarkPreviewEl.style.height = `${watermarkHeight}px`;
+                
+                // 根据选择的位置设置水印位置
+                let left, top;
+                const margin = 10; // 边距
+                
+                switch(selectedWatermarkPosition) {
+                    case 'top-left':
+                        left = margin;
+                        top = margin;
+                        break;
+                    case 'top-center':
+                        left = (previewWidth - watermarkWidth) / 2;
+                        top = margin;
+                        break;
+                    case 'top-right':
+                        left = previewWidth - watermarkWidth - margin;
+                        top = margin;
+                        break;
+                    case 'center-left':
+                        left = margin;
+                        top = (previewHeight - watermarkHeight) / 2;
+                        break;
+                    case 'center':
+                        left = (previewWidth - watermarkWidth) / 2;
+                        top = (previewHeight - watermarkHeight) / 2;
+                        break;
+                    case 'center-right':
+                        left = previewWidth - watermarkWidth - margin;
+                        top = (previewHeight - watermarkHeight) / 2;
+                        break;
+                    case 'bottom-left':
+                        left = margin;
+                        top = previewHeight - watermarkHeight - margin;
+                        break;
+                    case 'bottom-center':
+                        left = (previewWidth - watermarkWidth) / 2;
+                        top = previewHeight - watermarkHeight - margin;
+                        break;
+                    case 'bottom-right':
+                        left = previewWidth - watermarkWidth - margin;
+                        top = previewHeight - watermarkHeight - margin;
+                        break;
+                }
+                
+                watermarkPreviewEl.style.left = `${left}px`;
+                watermarkPreviewEl.style.top = `${top}px`;
+                
+                // 添加到预览区域
+                previewPage.appendChild(watermarkPreviewEl);
+            }
+            
+            // 处理上传的文件
+            function handleFiles(files) {
+                if (files.length === 0) return;
+                
+                const imageFiles = Array.from(files).filter(file => 
+                    file.type.startsWith('image/')
+                );
+                
+                if (imageFiles.length === 0) {
+                    alert('请选择有效的图片文件！');
+                    return;
+                }
+                
+                // 显示进度条
+                progressBar.style.display = 'block';
+                progress.style.width = '0%';
+                
+                let loadedCount = 0;
+                
+                imageFiles.forEach(file => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = (e) => {
+                        loadedCount++;
+                        progress.style.width = `${(loadedCount / imageFiles.length) * 100}%`;
+                        
+                        const imageData = {
+                            id: Date.now() + Math.random(),
+                            name: file.name,
+                            size: formatFileSize(file.size),
+                            dataUrl: e.target.result
+                        };
+                        
+                        uploadedImages.push(imageData);
+                        
+                        // 所有文件加载完成
+                        if (loadedCount === imageFiles.length) {
+                            // 按照文件名排序
+                            sortImagesByName();
+                            updateImageList();
+                            
+                            setTimeout(() => {
+                                progressBar.style.display = 'none';
+                            }, 500);
+                        }
+                    };
+                    
+                    reader.readAsDataURL(file);
+                });
+            }
+            
+            // 按照文件名自然排序
+            function sortImagesByName() {
+                uploadedImages.sort((a, b) => {
+                    // 使用自然排序算法比较文件名
+                    return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'});
+                });
+            }
+            
+            // 更新图片列表
+            function updateImageList() {
+                imageCount.textContent = uploadedImages.length;
+                
+                if (uploadedImages.length === 0) {
+                    imageList.innerHTML = `
+                        <div class="empty-state">
+                            <i>🖼️</i>
+                            <p>尚未上传任何图片</p>
+                        </div>
+                    `;
+                    generateBtn.disabled = true;
+                    downloadBtn.disabled = true;
+                    return;
+                }
+                
+                generateBtn.disabled = false;
+                
+                imageList.innerHTML = uploadedImages.map(image => `
+                    <div class="image-item">
+                        <img src="${image.dataUrl}" alt="${image.name}" class="image-preview">
+                        <div class="image-info">
+                            <div class="image-name">${image.name}</div>
+                            <div class="image-size">${image.size}</div>
+                        </div>
+                        <button class="delete-btn" data-id="${image.id}">×</button>
+                    </div>
+                `).join('');
+                
+                // 添加删除事件
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.target.getAttribute('data-id');
+                        uploadedImages = uploadedImages.filter(img => img.id != id);
+                        updateImageList();
+                    });
+                });
+            }
+            
+            // 生成PDF
+            generateBtn.addEventListener('click', async () => {
+                if (uploadedImages.length === 0) return;
+                
+                generateBtn.disabled = true;
+                generateBtn.textContent = '生成中...';
+                
+                // 显示PDF生成进度
+                pdfProgress.style.display = 'block';
+                pdfProgressFill.style.width = '0%';
+                pdfProgressText.textContent = '0%';
+                
+                try {
+                    // 使用jsPDF生成PDF
+                    const { jsPDF } = window.jspdf;
+                    
+                    // 根据选择的页面方向创建PDF
+                    const orientation = pageOrientation.value;
+                    const doc = new jsPDF({
+                        orientation: orientation,
+                        unit: 'mm',
+                        format: 'a4'
+                    });
+                    
+                    const totalImages = uploadedImages.length;
+                    
+                    for (let i = 0; i < totalImages; i++) {
+                        if (i > 0) {
+                            doc.addPage();
+                        }
+                        
+                        const img = new Image();
+                        img.src = uploadedImages[i].dataUrl;
+                        
+                        await new Promise((resolve) => {
+                            img.onload = () => {
+                                const pageWidth = doc.internal.pageSize.getWidth();
+                                const pageHeight = doc.internal.pageSize.getHeight();
+                                
+                                // 计算图片在页面上的最佳尺寸
+                                const imgRatio = img.width / img.height;
+                                let imgWidth = pageWidth - 20; // 留出边距
+                                let imgHeight = imgWidth / imgRatio;
+                                
+                                // 如果图片高度超过页面高度，按高度缩放
+                                if (imgHeight > pageHeight - 20) {
+                                    imgHeight = pageHeight - 20;
+                                    imgWidth = imgHeight * imgRatio;
+                                }
+                                
+                                // 居中显示图片
+                                const x = (pageWidth - imgWidth) / 2;
+                                const y = (pageHeight - imgHeight) / 2;
+                                
+                                doc.addImage(img, 'JPEG', x, y, imgWidth, imgHeight);
+                                
+                                // 添加水印
+                                if (watermarkDataUrl) {
+                                    addWatermark(doc, pageWidth, pageHeight);
+                                }
+                                
+                                resolve();
+                            };
+                        });
+                        
+                        // 更新进度
+                        const progressPercent = Math.round(((i + 1) / totalImages) * 100);
+                        pdfProgressFill.style.width = `${progressPercent}%`;
+                        pdfProgressText.textContent = `${progressPercent}% (${i + 1}/${totalImages})`;
+                        
+                        // 短暂延迟，让UI有机会更新
+                        await new Promise(resolve => setTimeout(resolve, 10));
+                    }
+                    
+                    // 生成PDF Blob
+                    pdfBlob = doc.output('blob');
+                    downloadBtn.disabled = false;
+                    
+                    // 隐藏进度条
+                    pdfProgress.style.display = 'none';
+                    
+                    alert('PDF生成成功！现在可以下载了。');
+                } catch (error) {
+                    console.error('生成PDF时出错:', error);
+                    alert('生成PDF时出现错误，请重试。');
+                    
+                    // 隐藏进度条
+                    pdfProgress.style.display = 'none';
+                } finally {
+                    generateBtn.disabled = false;
+                    generateBtn.textContent = '生成PDF';
+                }
+            });
+            
+            // 添加水印
+            function addWatermark(doc, pageWidth, pageHeight) {
+                const watermark = new Image();
+                watermark.src = watermarkDataUrl;
+                
+                // 水印尺寸 - 根据滑块设置的比例
+                const watermarkWidth = pageWidth * (watermarkSize / 100);
+                const watermarkHeight = (watermark.height * watermarkWidth) / watermark.width;
+                
+                // 根据选择的位置计算水印坐标
+                let x, y;
+                const margin = 10; // 边距
+                
+                switch(selectedWatermarkPosition) {
+                    case 'top-left':
+                        x = margin;
+                        y = margin;
+                        break;
+                    case 'top-center':
+                        x = (pageWidth - watermarkWidth) / 2;
+                        y = margin;
+                        break;
+                    case 'top-right':
+                        x = pageWidth - watermarkWidth - margin;
+                        y = margin;
+                        break;
+                    case 'center-left':
+                        x = margin;
+                        y = (pageHeight - watermarkHeight) / 2;
+                        break;
+                    case 'center':
+                        x = (pageWidth - watermarkWidth) / 2;
+                        y = (pageHeight - watermarkHeight) / 2;
+                        break;
+                    case 'center-right':
+                        x = pageWidth - watermarkWidth - margin;
+                        y = (pageHeight - watermarkHeight) / 2;
+                        break;
+                    case 'bottom-left':
+                        x = margin;
+                        y = pageHeight - watermarkHeight - margin;
+                        break;
+                    case 'bottom-center':
+                        x = (pageWidth - watermarkWidth) / 2;
+                        y = pageHeight - watermarkHeight - margin;
+                        break;
+                    case 'bottom-right':
+                        x = pageWidth - watermarkWidth - margin;
+                        y = pageHeight - watermarkHeight - margin;
+                        break;
+                }
+                
+                // 添加水印到PDF
+                doc.addImage(watermark, 'PNG', x, y, watermarkWidth, watermarkHeight);
+            }
+            
+            // 下载PDF
+            downloadBtn.addEventListener('click', () => {
+                if (!pdfBlob) return;
+                
+                const url = URL.createObjectURL(pdfBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '合成图片.pdf';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+            
+            // 格式化文件大小
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            // 初始化水印预览区域
+            updateWatermarkPreview();
+        });
+    </script>
+</body>
+</html>
